@@ -1,12 +1,12 @@
 /* zenX Order Alert: chime + toast when a new online order arrives.
- * Config comes from window.JNS_ORDER_ALERT_CONFIG set by the admin
+ * Config comes from window.ZENX_ORDER_ALERT_CONFIG set by the admin
  * head injection or the POS observer. Browsers block audio until the
  * user interacts with the page, so the first click/keypress unlocks
  * the chime; the bell button doubles as mute + test. */
 (function () {
-  var cfg = window.JNS_ORDER_ALERT_CONFIG;
-  if (!cfg || !cfg.endpoint || window.__jnsOrderAlert) return;
-  window.__jnsOrderAlert = true;
+  var cfg = window.ZENX_ORDER_ALERT_CONFIG;
+  if (!cfg || !cfg.endpoint || window.__zenxOrderAlert) return;
+  window.__zenxOrderAlert = true;
 
   var since = parseInt(cfg.initial, 10) || 0;
   var pollMs = Math.max(5, parseInt(cfg.pollSeconds, 10) || 20) * 1000;
@@ -18,7 +18,7 @@
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function muted() { return lsGet('jnsOrderAlertMuted') === '1'; }
+  function muted() { var v = lsGet('zenxOrderAlertMuted'); if (v === null) v = lsGet('jnsOrderAlertMuted'); return v === '1'; }
 
   function unlockAudio() {
     if (!audioCtx) {
@@ -64,12 +64,12 @@
   }
 
   function ack(id) {
-    if (id) lsSet('jnsOrderAlertAck', String(id));
+    if (id) lsSet('zenxOrderAlertAck', String(id));
     if (pending && pending.timer) clearInterval(pending.timer);
     pending = null;
     if (toastEl) { toastEl.remove(); toastEl = null; }
   }
-  function ackedId() { return parseInt(lsGet('jnsOrderAlertAck'), 10) || 0; }
+  function ackedId() { return parseInt(lsGet('zenxOrderAlertAck') || lsGet('jnsOrderAlertAck'), 10) || 0; }
 
   function showToast(orders) {
     if (toastEl) toastEl.remove();
@@ -97,14 +97,14 @@
   /* Only one tab in this browser chimes for a given order; other tabs
    * still show the toast silently. Different computers each chime. */
   function claimSound(id) {
-    var raw = lsGet('jnsOrderAlertClaim');
+    var raw = lsGet('zenxOrderAlertClaim') || lsGet('jnsOrderAlertClaim');
     if (raw) {
       try {
         var c = JSON.parse(raw);
         if (c.id === id && c.tab !== tabId && (Date.now() - c.t) < 15000) return false;
       } catch (e) {}
     }
-    lsSet('jnsOrderAlertClaim', JSON.stringify({id: id, t: Date.now(), tab: tabId}));
+    lsSet('zenxOrderAlertClaim', JSON.stringify({id: id, t: Date.now(), tab: tabId}));
     return true;
   }
 
@@ -144,7 +144,7 @@
   function bell() {
     var b = document.createElement('button');
     b.type = 'button';
-    b.id = 'jns-order-alert-bell';
+    b.id = 'zenx-order-alert-bell';
     b.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:2147483000;'
       + 'border:0;border-radius:999px;padding:9px 14px;cursor:pointer;'
       + 'background:#14532d;color:#fff;font:600 13px system-ui,sans-serif;'
@@ -156,7 +156,7 @@
     }
     b.addEventListener('click', function () {
       var nowMuted = !muted();
-      lsSet('jnsOrderAlertMuted', nowMuted ? '1' : '0');
+      lsSet('zenxOrderAlertMuted', nowMuted ? '1' : '0');
       paint();
       if (!nowMuted) { unlockAudio(); chime(); }
       if (nowMuted && pending) ack(pending.id);

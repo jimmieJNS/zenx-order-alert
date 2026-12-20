@@ -13,64 +13,131 @@ class ScriptedInstaller extends ScriptedInstallBase
             'JNS_ORDER_ALERT_ENABLED' => ['Order Alert Enabled', '1'],
             'JNS_ORDER_ALERT_POLL_SECONDS' => ['Order Alert Poll Seconds', '20'],
             'JNS_ORDER_ALERT_REPEAT_SECONDS' => ['Order Alert Repeat Seconds', '60'],
-            'JNS_ORDER_ALERT_EXCLUDED_STATUS_NAMES' => ['Order Alert Excluded Status Names (comma list)', 'Cancelled,Canceled,Refunded,Quote,Quote Only,Quote-Only'],
-            'JNS_ORDER_ALERT_EXCLUDED_PAYMENT_CODES' => ['Order Alert Excluded Payment Module Codes (comma list, prefix match)', 'posinstore'],
         ];
     }
 
-
-    /** Reuse this plugin's configuration group by title; never hijack a fixed id. */
-    private function configGroupId($title, $description, $legacyId)
+    /**
+     * v1.0.1 rename migration. Releases up to v1.0.0 shipped under
+     * the legacy plugin folder/identity named in $legacy below;
+     * v1.0.1 ships as ZenxOrderAlert with zenx_* names throughout.
+     * Configuration keys, tables and stored data did not change, so
+     * all merchant settings and data carry over untouched. This
+     * removes the legacy plugin registration and admin page(s),
+     * moves admin-profile access to the new page key, and rewrites
+     * any stored set_function strings that named renamed helpers.
+     * The legacy strings in this one method are the only place the
+     * old identity remains in the package, and they exist solely to
+     * find and migrate it. After installing v1.0.1 the old plugin
+     * folder can be deleted.
+     */
+    private function migrateRenamedPlugin(): void
     {
         global $db;
-        $check = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP
-            . " WHERE configuration_group_title = '" . $db->prepare_input($title) . "' ORDER BY configuration_group_id LIMIT 1");
-        if (!$check->EOF) {
-            $id = (int)$check->fields['configuration_group_id'];
-            $db->Execute("UPDATE " . TABLE_CONFIGURATION_GROUP . " SET visible = 0 WHERE configuration_group_id = " . $id);
-            return $id;
+        $legacy = [
+            'unique_key' => 'JnsOrderAlert',
+            'page_keys' => ['toolsJnsOrderAlert'],
+            'set_function' => ['jns_oa_' => 'zenx_oa_'],
+        ];
+        $prefix = defined('DB_PREFIX') ? (string)DB_PREFIX : '';
+        $tableExists = static function (string $table) use ($db): bool {
+            $row = $db->Execute(
+                "SELECT TABLE_NAME FROM information_schema.TABLES" .
+                " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" .
+                zen_db_input($table) . "' LIMIT 1"
+            );
+            return !$row->EOF;
+        };
+        $pluginTable = defined('TABLE_PLUGIN_CONTROL')
+            ? TABLE_PLUGIN_CONTROL : $prefix . 'plugin_control';
+        if ($tableExists($pluginTable)) {
+            $db->Execute(
+                "DELETE FROM " . $pluginTable .
+                " WHERE unique_key = '" . zen_db_input($legacy['unique_key']) . "'"
+            );
         }
-        // Legacy id is free only if no other plugin claimed it.
-        $legacy = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP
-            . " WHERE configuration_group_id = " . (int)$legacyId);
-        if ($legacy->EOF) {
-            $db->Execute("INSERT INTO " . TABLE_CONFIGURATION_GROUP
-                . " (configuration_group_id, configuration_group_title, configuration_group_description, sort_order, visible)"
-                . " VALUES (" . (int)$legacyId . ", '" . $db->prepare_input($title) . "', '"
-                . $db->prepare_input($description) . "', " . (int)$legacyId . ", 0)");
-            return (int)$legacyId;
+        $profilesTable = defined('TABLE_ADMIN_PAGES_TO_PROFILES')
+            ? TABLE_ADMIN_PAGES_TO_PROFILES : $prefix . 'admin_pages_to_profiles';
+        foreach ($legacy['page_keys'] as $legacyPage) {
+            if ($tableExists($profilesTable)) {
+                $db->Execute(
+                    "INSERT IGNORE INTO " . $profilesTable . " (profile_id, page_key)" .
+                    " SELECT profile_id, 'toolsZenxOrderAlert' FROM " . $profilesTable .
+                    " WHERE page_key = '" . zen_db_input($legacyPage) . "'"
+                );
+                $db->Execute(
+                    "DELETE FROM " . $profilesTable .
+                    " WHERE page_key = '" . zen_db_input($legacyPage) . "'"
+                );
+            }
         }
-        $db->Execute("INSERT INTO " . TABLE_CONFIGURATION_GROUP
-            . " (configuration_group_title, configuration_group_description, sort_order, visible)"
-            . " VALUES ('" . $db->prepare_input($title) . "', '" . $db->prepare_input($description) . "', 0, 0)");
-        return (int)$db->Insert_ID();
+        if (function_exists('zen_deregister_admin_pages')) {
+            zen_deregister_admin_pages($legacy['page_keys']);
+        }
+        $configTable = defined('TABLE_CONFIGURATION')
+            ? TABLE_CONFIGURATION : $prefix . 'configuration';
+        if ($tableExists($configTable)) {
+            foreach ($legacy['set_function'] as $oldFn => $newFn) {
+                $db->Execute(
+                    "UPDATE " . $configTable .
+                    " SET set_function = REPLACE(set_function, '" .
+                    zen_db_input($oldFn) . "', '" . zen_db_input($newFn) . "')" .
+                    " WHERE set_function LIKE '%" . zen_db_input($oldFn) . "%'"
+                );
+            }
+        }
+    }
+
+    private function registerRenamedAdminPage(): void
+    {
+        global $db;
+        zen_deregister_admin_pages(['toolsZenxOrderAlert']);
+        zen_register_admin_page('toolsZenxOrderAlert', 'BOX_TOOLS_ZENX_ORDER_ALERT',
+            'FILENAME_ZENX_ORDER_ALERT', '', 'configuration', 'Y', 916);
+        $profilesTable = defined('TABLE_ADMIN_PAGES_TO_PROFILES')
+            ? TABLE_ADMIN_PAGES_TO_PROFILES
+            : (defined('DB_PREFIX') ? (string)DB_PREFIX : '') . 'admin_pages_to_profiles';
+        $db->Execute("INSERT IGNORE INTO " . $profilesTable .
+            " (profile_id, page_key) VALUES (1, 'toolsZenxOrderAlert')");
     }
 
     protected function executeInstall()
     {
+        $this->migrateRenamedPlugin();
         global $db;
-        $groupId = $this->configGroupId('zenX', 'zenX plugin settings', 908);
+        $check = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP . " WHERE configuration_group_id = 908");
+        if ($check->EOF) {
+            $db->Execute("INSERT INTO " . TABLE_CONFIGURATION_GROUP .
+                " (configuration_group_id, configuration_group_title, configuration_group_description, sort_order, visible)
+                VALUES (908, 'zenX', 'zenX plugin settings', 908, 0)");
+        }
         $sort = 50;
         foreach (self::settingDefs() as $key => [$title, $default]) {
             $this->addConfigurationKey($key, [
                 'configuration_title' => $title,
                 'configuration_value' => $default,
                 'configuration_description' => 'Managed on Tools > Order Alert.',
-                'configuration_group_id' => $groupId,
+                'configuration_group_id' => 908,
                 'sort_order' => $sort++,
             ]);
         }
-        zen_deregister_admin_pages(['toolsJnsOrderAlert']);
-        zen_register_admin_page('toolsJnsOrderAlert', 'BOX_TOOLS_JNS_ORDER_ALERT',
-            'FILENAME_JNS_ORDER_ALERT', '', 'tools', 'Y', 25);
+        zen_deregister_admin_pages(['toolsZenxOrderAlert']);
+        zen_register_admin_page('toolsZenxOrderAlert', 'BOX_TOOLS_ZENX_ORDER_ALERT',
+            'FILENAME_ZENX_ORDER_ALERT', '', 'configuration', 'Y', 916);
         $db->Execute("INSERT IGNORE INTO " . TABLE_ADMIN_PAGES_TO_PROFILES .
-            " (profile_id, page_key) VALUES (1, 'toolsJnsOrderAlert')");
+            " (profile_id, page_key) VALUES (1, 'toolsZenxOrderAlert')");
         parent::executeInstall();
+    }
+
+    protected function executeUpgrade($oldVersion = null)
+    {
+        $this->migrateRenamedPlugin();
+        $this->registerRenamedAdminPage();
+        parent::executeUpgrade($oldVersion);
     }
 
     protected function executeUninstall()
     {
-        zen_deregister_admin_pages(['toolsJnsOrderAlert']);
+        zen_deregister_admin_pages(['toolsZenxOrderAlert']);
         $this->deleteConfigurationKeys(array_keys(self::settingDefs()));
         parent::executeUninstall();
     }

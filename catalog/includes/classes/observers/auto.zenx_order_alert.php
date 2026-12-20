@@ -5,7 +5,7 @@
  * poller/chime. POS-created orders never chime (see the ajax poll).
  * @license GNU General Public License v2.0
  */
-class zcObserverJnsOrderAlert extends base
+class zcObserverZenxOrderAlert extends base
 {
     public function __construct()
     {
@@ -20,7 +20,7 @@ class zcObserverJnsOrderAlert extends base
         if (empty($_SESSION['POSstaff'])) {
             return;
         }
-        if (defined('JNS_ORDER_ALERT_ENABLED') && JNS_ORDER_ALERT_ENABLED !== '1') {
+        if (defined('ZENX_ORDER_ALERT_ENABLED') && ZENX_ORDER_ALERT_ENABLED !== '1') {
             return;
         }
         global $db;
@@ -33,16 +33,16 @@ class zcObserverJnsOrderAlert extends base
         } catch (Throwable $e) {
         }
         $config = [
-            'endpoint' => DIR_WS_CATALOG . 'ajax.php?act=JnsOrderAlert&method=poll',
+            'endpoint' => DIR_WS_CATALOG . 'ajax.php?act=ZenxOrderAlert&method=poll',
             'initial' => $initial,
             'context' => 'pos',
             'ordersUrl' => null,
-            'pollSeconds' => defined('JNS_ORDER_ALERT_POLL_SECONDS') ? (int)JNS_ORDER_ALERT_POLL_SECONDS : 20,
-            'repeatSeconds' => defined('JNS_ORDER_ALERT_REPEAT_SECONDS') ? (int)JNS_ORDER_ALERT_REPEAT_SECONDS : 60,
+            'pollSeconds' => defined('ZENX_ORDER_ALERT_POLL_SECONDS') ? (int)ZENX_ORDER_ALERT_POLL_SECONDS : 20,
+            'repeatSeconds' => defined('ZENX_ORDER_ALERT_REPEAT_SECONDS') ? (int)ZENX_ORDER_ALERT_REPEAT_SECONDS : 60,
         ];
-        echo '<script>window.JNS_ORDER_ALERT_CONFIG=' . json_encode($config) . ';</script>' . "\n";
+        echo '<script>window.ZENX_ORDER_ALERT_CONFIG=' . json_encode($config) . ';</script>' . "\n";
         echo '<script src="' . htmlspecialchars(DIR_WS_CATALOG
-            . 'zc_plugins/JnsOrderAlert/v1.0.0/catalog/includes/templates/template_default/jscript/jns_order_alert.js?v=20261213',
+            . 'zc_plugins/ZenxOrderAlert/v1.0.1/catalog/includes/templates/template_default/jscript/zenx_order_alert.js?v=20261213',
             ENT_QUOTES, 'UTF-8') . '" defer></script>' . "\n";
     }
 }
