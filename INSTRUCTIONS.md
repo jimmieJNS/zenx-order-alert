@@ -22,3 +22,7 @@ Admin > Modules > Plugin Manager > uninstall, then delete
 removed by the uninstaller; no order data is touched.
 
 Requires Zen Cart 2.2.0-2.2.2.
+
+## v1.0.2
+
+Admin page restyled with Overview/Settings/How It Works tabs, sectioned settings, search, sticky save and dark/light support. Layout only - settings and alert behavior are unchanged.
