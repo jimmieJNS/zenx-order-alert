@@ -42,7 +42,7 @@ class zcObserverZenxOrderAlert extends base
         ];
         echo '<script>window.ZENX_ORDER_ALERT_CONFIG=' . json_encode($config) . ';</script>' . "\n";
         echo '<script src="' . htmlspecialchars(DIR_WS_CATALOG
-            . 'zc_plugins/ZenxOrderAlert/v1.0.2/catalog/includes/templates/template_default/jscript/zenx_order_alert.js?v=20261213',
+            . 'zc_plugins/ZenxOrderAlert/v1.0.3/catalog/includes/templates/template_default/jscript/zenx_order_alert.js?v=20261213',
             ENT_QUOTES, 'UTF-8') . '" defer></script>' . "\n";
     }
 }

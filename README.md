@@ -24,6 +24,10 @@ Admin > Modules > Plugin Manager > uninstall, then delete
 `zc_plugins/ZenxOrderAlert/` to remove the files. Settings are
 removed by the uninstaller; no order data is touched.
 
-Requires Zen Cart 2.2.0-2.2.2.
+Requires Zen Cart 2.0.0-2.2.3.
 
 - v1.0.2 (2026-12-21): admin tabs Overview/Settings/How It Works, sectioned settings, search, sticky save, dark/light. Layout only.
+
+## v1.0.3 (2026-12-23)
+
+Compatibility widened to Zen Cart 2.0.0-2.2.3 (PHP 8.0+). Installer configuration key writes/deletes now fall back to direct DB writes on 2.0.0. No settings or data changes; upgrade via Plugin Manager as usual and delete the old version folder afterwards.
