@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /**
  * zenX Order Alert - POS register injection.
  * On POS pages with a signed-in staff member, starts the new-order
@@ -42,7 +43,7 @@ class zcObserverZenxOrderAlert extends base
         ];
         echo '<script>window.ZENX_ORDER_ALERT_CONFIG=' . json_encode($config) . ';</script>' . "\n";
         echo '<script src="' . htmlspecialchars(DIR_WS_CATALOG
-            . 'zc_plugins/ZenxOrderAlert/v1.0.3/catalog/includes/templates/template_default/jscript/zenx_order_alert.js?v=20261213',
+            . 'zc_plugins/ZenxOrderAlert/v1.0.4/catalog/includes/templates/template_default/jscript/zenx_order_alert.js?v=20261213',
             ENT_QUOTES, 'UTF-8') . '" defer></script>' . "\n";
     }
 }

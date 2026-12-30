@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /** zenX Order Alert catalog constants. GPL v2.0 */
 if (!defined('FILENAME_ZENX_ORDER_ALERT')) define('FILENAME_ZENX_ORDER_ALERT', 'zenx_order_alert');
 // Preserved configuration keys (see installer): zenx_ aliases.

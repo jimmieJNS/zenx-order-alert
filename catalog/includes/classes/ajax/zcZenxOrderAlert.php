@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /**
  * zenX Order Alert poll endpoint.
  * Reached via ajax.php?act=ZenxOrderAlert&method=poll from both the

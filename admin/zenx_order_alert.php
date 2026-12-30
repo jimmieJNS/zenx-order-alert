@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && !is_file('includes/application_top.php')) { die('Illegal Access'); }
 /** Tools > Order Alert settings.
  * @license GNU General Public License v2.0
  */
